@@ -1,0 +1,24 @@
+{
+  "spaceDir": "/home/hatch/workspace/ts-spaces/{{APP_SLUG}}",
+  "syncedDirs": [
+    "client/src",
+    "server/src",
+    "drizzle"
+  ],
+  "syncedFiles": [
+    "tsconfig.base.json",
+    "bunfig.toml",
+    "icon.webp",
+    "DATA-PLAN.md"
+  ],
+  "divergentFiles": [
+    "package.json",
+    "bun.lock",
+    "space.json",
+    "AGENTS.md"
+  ],
+  "immutable": [
+    "drizzle/*.sql"
+  ],
+  "journalMerge": "drizzle/meta/_journal.json"
+}

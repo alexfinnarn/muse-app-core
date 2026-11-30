@@ -1,0 +1,82 @@
+# App CI — merged from People & Organizations (push + PR, typecheck,
+# build, data tests, seed/export round-trip) and Alex's Muse Dash
+# (Playwright against the local server, fake data only), per
+# muse-app-template TEMPLATE_SPEC §2.
+#
+# Adoption: materialize.sh copies this to .github/workflows/ci.yml once.
+# Apps without the data/ pattern should delete the round-trip step (or
+# leave it — it no-ops when package.json has no check:roundtrip script
+# only if you also remove the step; by default it is COMMENTED OUT below
+# until the app adopts data/).
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      # Version comes from "packageManager" in package.json (bun@1.3.10).
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Build
+        run: bun run build
+
+      # Data round-trip — enable when the app adopts the data/ pattern:
+      # - name: Seed/export round trip
+      #   run: bun run check:roundtrip
+
+  playwright:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - run: bun install --frozen-lockfile
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+
+      - run: npm ci
+        working-directory: tests
+
+      - run: npx playwright install --with-deps chromium
+        working-directory: tests
+
+      # npm test builds the app first, starts the local server on a
+      # throwaway database, and runs the suite. Fake data only.
+      - run: npm test
+        working-directory: tests

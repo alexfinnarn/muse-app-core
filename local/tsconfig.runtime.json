@@ -1,0 +1,9 @@
+{
+  "//": "Bun runtime only (local/server.ts via --tsconfig-override). Bun mis-resolves server/tsconfig.json's paths because that file extends tsconfig.base.json without a baseUrl; tsc and bun build are unaffected. Keep these paths in sync with server/tsconfig.json.",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@space/privileged": ["../server/.generated/privileged.contract"]
+    }
+  }
+}

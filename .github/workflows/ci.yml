@@ -1,0 +1,41 @@
+# Core self-check: the core is not an app, so CI here only verifies the
+# shipped files parse and the materialization map is complete.
+
+name: Core CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Syntax-check shipped JS
+        run: |
+          for f in client/build.mjs local/export-code.mjs \
+                   local/space-sdk/build.js local/space-sdk/client.js \
+                   local/space-sdk/fields.js local/space-sdk/index.js; do
+            node --check "$f"
+          done
+
+      - name: Materialization map covers every shipped file
+        run: |
+          sh materialize.sh /tmp/app-probe --dry-run > /tmp/dry.txt || true
+          # The real check: every file materialize.sh lists must exist here.
+          grep -oE '(client|local)/[^ ]+' materialize.sh | sort -u | while read -r f; do
+            case "$f" in *space-sync.json) continue;; esac
+            test -f "$f" || { echo "missing shipped file: $f"; exit 1; }
+          done
+          echo "materialization list OK"
